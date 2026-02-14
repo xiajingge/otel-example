@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0.29
+    environment:
+      MYSQL_ROOT_PASSWORD: abc123
+      MYSQL_DATABASE: otel
+    ports:
+      - "3316:3306"
+    volumes:
+      - ./script/mysql/:/docker-entrypoint-initdb.d/
+    networks:
+      - otel
+
+  otel-collector:
+    image: otel/opentelemetry-collector:latest
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./collector.yaml:/etc/otel-collector-config.yaml
+    depends_on:
+      - zipkin
+    networks:
+      - otel
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8889:8889"
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    ports:
+      - "9411:9411"
+    networks:
+      - otel
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    networks:
+      - otel
+
+networks:
+  otel:

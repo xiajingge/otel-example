@@ -1,7 +1,6 @@
 package server
 
 import (
-	"context"
 	"net/http"
 	"otel-demo/interal/service"
 
@@ -23,14 +22,21 @@ func (s *Server) Start(e *gin.Engine) {
 }
 
 func (s *Server) GetUserList(c *gin.Context) {
-	ctx := context.Background()
+	route := c.FullPath()
+	ctx, span := startGetUserListSpan(c.Request.Context(), c.Request.Method, route)
+	defer span.End()
+
+	recordUserListRequest(ctx, c.Request.Method, route)
+
 	userList, err := s.userService.GetUserList(ctx)
 	if err != nil {
+		markGetUserListSpanError(span, err)
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"message": "failed",
 		})
 		return
 	}
+	markGetUserListSpanSuccess(span)
 	c.JSON(200, gin.H{
 		"message": "success",
 		"data":    userList,
